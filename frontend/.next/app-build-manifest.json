@@ -1,0 +1,125 @@
+{
+  "pages": {
+    "/_not-found/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/app/_not-found/page-aea194ffe629bd5f.js"
+    ],
+    "/layout": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/css/9de9d4b0f22baa91.css",
+      "static/chunks/app/layout-dba0dbdc0afd7c76.js"
+    ],
+    "/exams/new/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/exams/new/page-f9fd4bdf667813d1.js"
+    ],
+    "/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/page-c8b8a63abfe726f9.js"
+    ],
+    "/questions/new/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/questions/new/page-4367e91b4e386e91.js"
+    ],
+    "/exams/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/exams/page-590b342c11cb9312.js"
+    ],
+    "/questions/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/questions/page-256cfe84a9c60ff6.js"
+    ],
+    "/login/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/app/login/page-de8142ff9df0d897.js"
+    ],
+    "/wrong-questions/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/wrong-questions/page-8a491cc5dfe43641.js"
+    ],
+    "/exams/[id]/take/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/app/exams/[id]/take/page-e36da9aaa565d6f2.js"
+    ],
+    "/exams/[id]/layout": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/app/exams/[id]/layout-31c95547e74c910a.js"
+    ],
+    "/exams/[id]/results/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/ca377847-a3c768c3fea0da98.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/884-302ac989e09ba2a4.js",
+      "static/chunks/app/exams/[id]/results/page-d112307bc10b34a6.js"
+    ],
+    "/exams/[id]/page": [
+      "static/chunks/webpack-c84e7b3dbc67fa68.js",
+      "static/chunks/fd9d1056-1a173cac11a1f73c.js",
+      "static/chunks/23-597b3ffe183b2bfe.js",
+      "static/chunks/main-app-26c0f4f768985603.js",
+      "static/chunks/406-f7b513a71f5d0527.js",
+      "static/chunks/151-46cd33bbfd370bb9.js",
+      "static/chunks/138-6d8ffcaad80adbc1.js",
+      "static/chunks/app/exams/[id]/page-c51e9a3a7b04efc0.js"
+    ]
+  }
+}
