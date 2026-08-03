@@ -72,4 +72,6 @@ questionSchema.index({ subject: 1, type: 1, difficulty: 1 });
 questionSchema.index({ knowledgePoints: 1 });
 questionSchema.index({ createdBy: 1 });
 
-export const Question = mongoose.model<IQuestionDocument>('Question', questionSchema);
+export const Question =
+  (mongoose.models.Question as mongoose.Model<IQuestionDocument>) ||
+  mongoose.model<IQuestionDocument>('Question', questionSchema);

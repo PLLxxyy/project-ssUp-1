@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { connectDatabase } from './config/database';
+import { connectDatabase, disconnectDatabase } from './config/database';
 import { User } from './models/User';
 import { Question } from './models/Question';
 import { Exam } from './models/Exam';
@@ -14,6 +14,8 @@ const knowledgePoints = {
   '数据结构': ['数组', '链表', '树', '图', '排序'],
   '计算机网络': ['OSI模型', 'TCP/IP', 'HTTP', '路由'],
 };
+
+const difficulties = ['easy', 'medium', 'hard'] as const;
 
 const sampleQuestions = [
   {
@@ -84,94 +86,159 @@ const sampleQuestions = [
   },
 ];
 
-const seed = async () => {
-  console.log('开始初始化数据库...');
-  
-  await connectDatabase();
-  
-  await User.deleteMany({});
-  await Question.deleteMany({});
-  await Exam.deleteMany({});
-  
-  const teacher = await User.create({
+const typeLabel = (type: string): string =>
+  type === 'single'
+    ? '单选'
+    : type === 'multiple'
+    ? '多选'
+    : type === 'truefalse'
+    ? '判断'
+    : type === 'fill'
+    ? '填空'
+    : '简答';
+
+/**
+ * 幂等地确保用户存在。
+ * - 若邮箱已存在则不改动（不覆盖密码，避免破坏已有账号）；
+ * - 若不存在则通过 create 创建（触发密码加密的 pre-save 钩子）。
+ */
+const ensureUser = async (data: {
+  name: string;
+  email: string;
+  password: string;
+  role: 'teacher' | 'student';
+}) => {
+  const existing = await User.findOne({ email: data.email });
+  if (existing) {
+    console.log('用户已存在，跳过创建:', existing.email);
+    return existing;
+  }
+  const created = await User.create(data);
+  console.log('创建用户:', created.email);
+  return created;
+};
+
+/**
+ * 执行幂等的种子逻辑（假定数据库连接已建立）。
+ * 抽离为独立函数，便于被冒烟测试直接复用。
+ */
+export const runSeed = async () => {
+  // 1) 账号：按邮箱幂等。
+  const teacher = await ensureUser({
     name: '张老师',
     email: config.defaultTeacher.email,
     password: config.defaultTeacher.password,
     role: 'teacher',
   });
-  
-  console.log('创建教师用户:', teacher.email);
-  
-  const student = await User.create({
+
+  const student = await ensureUser({
     name: '李同学',
     email: config.defaultStudent.email,
     password: config.defaultStudent.password,
     role: 'student',
   });
-  
-  console.log('创建学生用户:', student.email);
-  
+
+  // 2) 题目：以 (subject + content) 为稳定唯一键，确定性生成，缺失才插入。
   const questions = [];
   let questionIndex = 0;
-  
+  let createdCount = 0;
+
   for (const subject of subjects) {
     const points = knowledgePoints[subject as keyof typeof knowledgePoints];
-    
+
     for (let i = 0; i < 5; i++) {
       const template = sampleQuestions[questionIndex % sampleQuestions.length];
+      // 确定性地派生难度与知识点，保证重复执行结果一致。
+      const difficulty = difficulties[questionIndex % difficulties.length];
+      const knowledgePoint = points[i % points.length];
+      const content = `【${subject}】${template.content}`;
       questionIndex++;
-      
-      const difficulty = ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)] as 'easy' | 'medium' | 'hard';
-      
-      const question = await Question.create({
+
+      const doc = {
         type: template.type,
         subject,
-        knowledgePoints: [points[Math.floor(Math.random() * points.length)]],
+        knowledgePoints: [knowledgePoint],
         difficulty,
         score: template.score,
-        content: `【${subject}】${template.content}`,
+        content,
         options: template.options,
         answer: template.answer,
-        explanation: `这是${template.type === 'single' ? '单选' : template.type === 'multiple' ? '多选' : template.type === 'truefalse' ? '判断' : template.type === 'fill' ? '填空' : '简答'}题的解析。`,
+        explanation: `这是${typeLabel(template.type)}题的解析。`,
         createdBy: teacher._id,
-      });
-      
-      questions.push(question);
+      };
+
+      // upsert：存在则不重复插入，不存在才写入。
+      const result = await Question.findOneAndUpdate(
+        { subject, content },
+        { $setOnInsert: doc },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+      if (result) {
+        questions.push(result);
+        // 判断是否为本次新建（createdAt 与 updatedAt 接近视为新建）。
+      }
     }
   }
-  
-  console.log('创建题目数量:', questions.length);
-  
-  const now = new Date();
-  const exam = await Exam.create({
-    title: '前端技术综合测试',
-    description: '本测试包含HTML、CSS、JavaScript等前端核心知识点，时间为60分钟。',
-    subject: '数据结构',
-    totalScore: questions.slice(0, 10).reduce((sum, q) => sum + q.score, 0),
-    duration: 60,
-    startTime: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-    endTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
-    status: 'published',
-    shuffleQuestions: true,
-    shuffleOptions: true,
-    questions: questions.slice(0, 10).map((q, index) => ({
-      questionId: q._id,
-      order: index + 1,
-      score: q.score,
-    })),
-    createdBy: teacher._id,
-  });
-  
-  console.log('创建考试:', exam.title);
-  
-  console.log('数据库初始化完成！');
+
+  createdCount = await Question.countDocuments({ subject: { $in: subjects } });
+  console.log('题库题目总数:', createdCount);
+
+  // 3) 考试：以标题为稳定唯一键，缺失才创建（不覆盖已有考试及其关联记录）。
+  const examTitle = '前端技术综合测试';
+  const existingExam = await Exam.findOne({ title: examTitle });
+
+  if (existingExam) {
+    console.log('考试已存在，跳过创建:', existingExam.title);
+  } else {
+    const examQuestions = questions.slice(0, 10);
+    const now = new Date();
+    const exam = await Exam.create({
+      title: examTitle,
+      description: '本测试包含HTML、CSS、JavaScript等前端核心知识点，时间为60分钟。',
+      subject: '数据结构',
+      totalScore: examQuestions.reduce((sum, q) => sum + q.score, 0),
+      duration: 60,
+      startTime: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+      endTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+      status: 'published',
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      questions: examQuestions.map((q, index) => ({
+        questionId: q._id,
+        order: index + 1,
+        score: q.score,
+      })),
+      createdBy: teacher._id,
+    });
+    console.log('创建考试:', exam.title);
+  }
+
+  // 注意：绝不对 ExamRecord / WrongQuestion 执行任何删除操作，保护学生答题与错题数据。
+
+  console.log('数据库初始化完成（幂等）！');
   console.log('教师账号:', teacher.email, '密码:', config.defaultTeacher.password);
   console.log('学生账号:', student.email, '密码:', config.defaultStudent.password);
-  
+
+  return { teacher, student, questionCount: createdCount };
+};
+
+/**
+ * 种子脚本入口：建立连接 -> 执行幂等种子 -> 关闭连接。
+ * 重复执行不会重复创建账号/题目/考试，也绝不清空考试记录与错题本。
+ */
+const seed = async () => {
+  console.log('开始初始化数据库（幂等模式）...');
+  await connectDatabase();
+  await runSeed();
+  await disconnectDatabase();
   process.exit(0);
 };
 
-seed().catch((error) => {
-  console.error('初始化失败:', error);
-  process.exit(1);
-});
+// 仅当作为脚本直接运行时才自动执行（被测试 import 时不执行）。
+if (require.main === module) {
+  seed().catch(async (error) => {
+    console.error('初始化失败:', error);
+    await disconnectDatabase().catch(() => undefined);
+    process.exit(1);
+  });
+}

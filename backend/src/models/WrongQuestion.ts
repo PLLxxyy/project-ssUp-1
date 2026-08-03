@@ -28,4 +28,6 @@ const wrongQuestionSchema = new Schema<IWrongQuestionDocument>({
 
 wrongQuestionSchema.index({ studentId: 1, questionId: 1 }, { unique: true });
 
-export const WrongQuestion = mongoose.model<IWrongQuestionDocument>('WrongQuestion', wrongQuestionSchema);
+export const WrongQuestion =
+  (mongoose.models.WrongQuestion as mongoose.Model<IWrongQuestionDocument>) ||
+  mongoose.model<IWrongQuestionDocument>('WrongQuestion', wrongQuestionSchema);
