@@ -13,8 +13,4 @@ router.use('/exams', examRoutes);
 router.use('/exam-records', examRecordRoutes);
 router.use('/wrong-questions', wrongQuestionRoutes);
 
-router.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
 export default router;

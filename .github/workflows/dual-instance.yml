@@ -1,0 +1,29 @@
+name: Dual-Instance Regression
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+jobs:
+  dual-instance:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 启动双副本并运行回归
+        run: ./scripts/dual-instance-regression.sh
+
+      - name: 收集失败时的容器日志
+        if: failure()
+        run: |
+          docker compose --env-file deploy/instance1.env -p exam-system logs --tail=100 || true
+          docker compose --env-file deploy/instance2.env -p exam-system2 logs --tail=100 || true
+
+      - name: 清理（即使失败也执行）
+        if: always()
+        run: ./scripts/dual-instance-regression.sh down

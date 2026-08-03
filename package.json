@@ -1,0 +1,12 @@
+{
+  "name": "exam-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "在线考试系统（前端 + 后端）统一工程脚本",
+  "scripts": {
+    "build:frontend": "npm --prefix frontend run build",
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "test:backend": "npm --prefix backend test",
+    "test": "npm run typecheck:backend && npm run build:frontend && npm run test:backend"
+  }
+}
