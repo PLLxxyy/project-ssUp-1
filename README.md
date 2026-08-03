@@ -20,19 +20,77 @@
 docker compose up -d
 ```
 
-服务启动后，访问前端地址：`http://localhost:8003`
+服务启动后，访问前端地址：`http://localhost:21001`
 
 ### 初始化数据
 
-首次启动后，需要初始化数据库数据：
+首次启动后，需要初始化数据库数据（幂等，可重复执行）：
 
 ```bash
-# 进入后端容器
-docker exec -it exam-system-backend sh
-
-# 执行种子脚本
-npm run seed
+docker compose exec backend npm run seed:prod
 ```
+
+### 多副本并行部署
+
+同一主机上可同时运行多个相互独立的副本。容器、卷、网络均按 Compose 项目名（`-p`）自动隔离，对外端口通过环境变量配置：
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `FRONTEND_PORT` | 21001 | 前端对外端口 |
+| `BACKEND_PORT` | 21002 | 后端对外端口 |
+| `MONGODB_PORT` | 21003 | MongoDB 对外端口 |
+| `REDIS_PORT` | 21004 | Redis 对外端口 |
+| `CORS_ORIGIN` | http://localhost:21001 | 后端 CORS 来源 |
+
+一键启动双副本（脚本位于 `scripts/`）：
+
+```bash
+# 副本1 使用默认端口 21001-21004，副本2 使用 22001-22004
+./scripts/start-dual-instances.sh
+
+# 停止双副本（保留数据卷）
+./scripts/stop-dual-instances.sh
+```
+
+也可手动启动两个副本，各自使用不同项目名与端口：
+
+```bash
+# 构建共享镜像（只需一次）
+docker compose build
+
+# 副本 1（默认端口）
+docker compose -p exam1 up -d
+
+# 副本 2（独立端口段）
+FRONTEND_PORT=25001 BACKEND_PORT=25002 MONGODB_PORT=25003 REDIS_PORT=25004 \
+CORS_ORIGIN=http://localhost:25001 \
+  docker compose -p exam2 up -d
+```
+
+启动后容器名形如 `exam1-backend-1`、`exam2-backend-1`，数据卷形如 `exam1_mongodb_data`、`exam2_mongodb_data`，网络形如 `exam1_exam-network`、`exam2_exam-network`，各副本数据库与缓存完全隔离。
+
+### 双副本部署回归测试
+
+`scripts/regression-dual-instance.sh` 是一键可重复执行的回归脚本，会完整执行：
+
+1. 构建前后端镜像
+2. 同机同时启动两个独立副本（自动分配空闲端口、独立子网、独立卷与网络）
+3. 两副本存活/就绪探针均须返回 200，且 MongoDB/Redis 均 up
+4. 严格执行数据初始化（退出码非 0 或输出异常即失败，**不再容错继续**）
+5. 断言数据卷隔离：在副本 A 写入独有题目，副本 B 不可见；反之亦然；并通过直连 MongoDB/Redis 物理验证
+6. 断言初始化幂等：二次 seed 不重复建数据、不清空考试记录与错题本
+7. 无论成功失败均自动清理（`down -v`）
+
+```bash
+# 一键回归（也可通过 npm run test:dual 调用）
+bash scripts/regression-dual-instance.sh
+
+# 自定义端口段起点或子网（默认 31000 起、10.250.0.0/24 与 10.250.1.0/24）
+PORT_BASE=41000 SUBNET_A=10.251.0.0/24 SUBNET_B=10.251.1.0/24 \
+  bash scripts/regression-dual-instance.sh
+```
+
+该回归同样在 CI 的 `Dual-Instance Regression` 工作流中自动执行。
 
 ## 本地开发方式
 
@@ -57,7 +115,7 @@ cp .env.example .env
 npm run dev
 ```
 
-后端服务地址：`http://localhost:3003`
+后端服务地址：`http://localhost:21002`
 
 ### 启动前端
 
@@ -71,7 +129,7 @@ npm install
 npm run dev
 ```
 
-前端服务地址：`http://localhost:3000`
+前端服务地址：`http://localhost:21001`
 
 ### 初始化数据
 
@@ -84,10 +142,10 @@ npm run seed
 
 | 服务 | 地址 | 备注 |
 |------|------|------|
-| 前端 | http://localhost:8003 | Docker 部署 |
-| 后端 | http://localhost:3003 | API 服务 |
-| MongoDB | mongodb://localhost:28017 | 数据库 |
-| Redis | redis://localhost:6403 | 缓存服务 |
+| 前端 | http://localhost:21001 | Docker 部署 |
+| 后端 | http://localhost:21002 | API 服务 |
+| MongoDB | mongodb://localhost:21003 | 数据库 |
+| Redis | redis://localhost:21004 | 缓存服务 |
 
 ## 演示账号
 
@@ -113,7 +171,7 @@ npm run seed
 | 认证 | JWT | 9.x |
 | Excel 处理 | xlsx | 0.18.x |
 | 容器化 | Docker / Docker Compose | - |
-| Web 服务器 | Nginx | - |
+| 前端服务 | Next.js Server (Node) | - |
 
 ## 项目目录结构
 
@@ -181,6 +239,9 @@ npm run seed
 │   ├── next.config.js
 │   ├── nginx.conf
 │   └── Dockerfile
+├── scripts/                    # 运维脚本
+│   ├── start-dual-instances.sh # 启动双副本
+│   └── stop-dual-instances.sh  # 停止双副本
 ├── docker-compose.yml          # Docker 编排
 ├── .env.example               # 环境变量示例
 └── README.md
@@ -192,13 +253,13 @@ npm run seed
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| `PORT` | 后端服务端口 | 3003 |
+| `PORT` | 后端服务端口 | 21002 |
 | `NODE_ENV` | 运行环境 | development |
-| `MONGODB_URI` | MongoDB 连接字符串 | mongodb://localhost:27017/exam_system |
-| `REDIS_URL` | Redis 连接地址 | redis://localhost:6379 |
+| `MONGODB_URI` | MongoDB 连接字符串 | mongodb://localhost:21003/exam_system |
+| `REDIS_URL` | Redis 连接地址 | redis://localhost:21004 |
 | `JWT_SECRET` | JWT 签名密钥 | - |
 | `JWT_EXPIRES_IN` | JWT 过期时间 | 7d |
-| `CORS_ORIGIN` | CORS 允许来源 | http://localhost:3000 |
+| `CORS_ORIGIN` | CORS 允许来源 | http://localhost:21001 |
 | `UPLOAD_DIR` | 文件上传目录 | ./uploads |
 | `DEFAULT_TEACHER_EMAIL` | 默认教师邮箱 | teacher@example.com |
 | `DEFAULT_TEACHER_PASSWORD` | 默认教师密码 | teacher123456 |
@@ -209,7 +270,7 @@ npm run seed
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| `NEXT_PUBLIC_API_BASE_URL` | API 基础地址 | http://localhost:3003 |
+| `NEXT_PUBLIC_API_BASE_URL` | API 基础地址 | http://localhost:21002 |
 
 ## Docker 部署说明
 
@@ -217,18 +278,20 @@ npm run seed
 
 | 服务 | 容器端口 | 主机端口 |
 |------|----------|----------|
-| frontend (Nginx) | 80 | 8003 |
-| backend | 3003 | 3003 |
-| MongoDB | 27017 | 28017 |
-| Redis | 6379 | 6403 |
+| frontend (Nginx) | 80 | 21001 |
+| backend | 21002 | 21002 |
+| MongoDB | 27017 | 21003 |
+| Redis | 6379 | 21004 |
 
 ### 数据卷
 
-| 数据卷名称 | 用途 |
+| 数据卷名称（默认项目） | 用途 |
 |------------|------|
-| exam-system-mongodb-data | MongoDB 数据持久化 |
-| exam-system-redis-data | Redis 数据持久化 |
-| exam-system-backend-uploads | 后端上传文件 |
+| exam-system_mongodb_data | MongoDB 数据持久化 |
+| exam-system_redis_data | Redis 数据持久化 |
+| exam-system_backend_uploads | 后端上传文件 |
+
+> 多副本部署时，卷名会自动加上项目名前缀（如 `exam1_mongodb_data`、`exam2_mongodb_data`），各副本数据互不干扰。
 
 ### 服务依赖
 
@@ -265,15 +328,15 @@ A: 检查前端容器是否正常运行：`docker compose ps`，查看日志：`
 
 **Q: 后端无法连接数据库？**
 
-A: 检查 MongoDB 容器是否健康：`docker inspect exam-system-mongodb | grep -A 5 Health`
+A: 检查 MongoDB 容器是否健康：`docker inspect $(docker compose ps -q mongodb) | grep -A 5 Health`
 
 **Q: 登录时提示 401 未授权？**
 
-A: 确认已执行种子脚本初始化数据：`docker exec -it exam-system-backend npm run seed`
+A: 确认已执行种子脚本初始化数据：`docker compose exec backend npm run seed:prod`
 
 **Q: 前端无法调用后端 API？**
 
-A: 检查 Nginx 反向代理配置是否正确，确保请求 `/api/*` 路径被正确转发到 backend 服务
+A: 前端通过 Next.js rewrites 将 `/api/*` 转发到后端容器（`http://backend:21002`）。检查后端是否就绪：`curl -f http://localhost:<后端端口>/api/health/ready`，查看日志：`docker compose logs frontend`
 
 ## License
 

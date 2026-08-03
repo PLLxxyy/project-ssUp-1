@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const backendUrl = process.env.BACKEND_INTERNAL_URL || 'http://localhost:21002';
+
 const nextConfig = {
   trailingSlash: true,
   images: {
@@ -8,7 +10,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:3003/:path*',
+        destination: `${backendUrl}/api/:path*`,
       },
     ];
   },

@@ -1,12 +1,19 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import routes from './routes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { getHealthStatus } from './utils/health';
 
 const app = express();
+
+let isShuttingDown = false;
+
+export const setShuttingDown = (value: boolean): void => {
+  isShuttingDown = value;
+};
 
 app.use(helmet());
 
@@ -26,12 +33,35 @@ const limiter = rateLimit({
 
 app.use('/api', limiter);
 
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
+app.use((req: Request, res: Response, next) => {
+  if (isShuttingDown) {
+    res.set('Connection', 'close');
+    return res.status(503).json({
+      success: false,
+      message: '服务正在关闭，不再接受新请求',
+    });
+  }
+  next();
+});
+
+app.get('/api/health/live', (req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'alive',
     timestamp: new Date().toISOString(),
-    environment: config.nodeEnv,
+    uptime: process.uptime(),
   });
+});
+
+app.get('/api/health/ready', async (req: Request, res: Response) => {
+  const health = await getHealthStatus(config.nodeEnv);
+  const httpStatus = health.status === 'ok' ? 200 : 503;
+  res.status(httpStatus).json(health);
+});
+
+app.get('/api/health', async (req: Request, res: Response) => {
+  const health = await getHealthStatus(config.nodeEnv);
+  const httpStatus = health.status === 'ok' ? 200 : 503;
+  res.status(httpStatus).json(health);
 });
 
 app.use('/api', routes);

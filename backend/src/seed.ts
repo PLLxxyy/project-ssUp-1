@@ -1,8 +1,10 @@
 import dotenv from 'dotenv';
-import { connectDatabase } from './config/database';
+import { connectDatabase, disconnectDatabase } from './config/database';
 import { User } from './models/User';
 import { Question } from './models/Question';
 import { Exam } from './models/Exam';
+import { ExamRecord } from './models/ExamRecord';
+import { WrongQuestion } from './models/WrongQuestion';
 import { config } from './config';
 
 dotenv.config();
@@ -14,6 +16,8 @@ const knowledgePoints = {
   '数据结构': ['数组', '链表', '树', '图', '排序'],
   '计算机网络': ['OSI模型', 'TCP/IP', 'HTTP', '路由'],
 };
+
+const difficulties = ['easy', 'medium', 'hard'] as const;
 
 const sampleQuestions = [
   {
@@ -84,94 +88,138 @@ const sampleQuestions = [
   },
 ];
 
+const typeLabels: Record<string, string> = {
+  single: '单选',
+  multiple: '多选',
+  truefalse: '判断',
+  fill: '填空',
+  essay: '简答',
+};
+
 const seed = async () => {
-  console.log('开始初始化数据库...');
-  
+  console.log('开始幂等初始化数据库...');
+
   await connectDatabase();
-  
-  await User.deleteMany({});
-  await Question.deleteMany({});
-  await Exam.deleteMany({});
-  
-  const teacher = await User.create({
-    name: '张老师',
-    email: config.defaultTeacher.email,
-    password: config.defaultTeacher.password,
-    role: 'teacher',
-  });
-  
-  console.log('创建教师用户:', teacher.email);
-  
-  const student = await User.create({
-    name: '李同学',
-    email: config.defaultStudent.email,
-    password: config.defaultStudent.password,
-    role: 'student',
-  });
-  
-  console.log('创建学生用户:', student.email);
-  
-  const questions = [];
+
+  let teacher = await User.findOne({ email: config.defaultTeacher.email });
+  if (!teacher) {
+    teacher = await User.create({
+      name: '张老师',
+      email: config.defaultTeacher.email,
+      password: config.defaultTeacher.password,
+      role: 'teacher',
+    });
+    console.log('创建教师用户:', teacher.email);
+  } else {
+    console.log('教师用户已存在，跳过:', teacher.email);
+  }
+
+  let student = await User.findOne({ email: config.defaultStudent.email });
+  if (!student) {
+    student = await User.create({
+      name: '李同学',
+      email: config.defaultStudent.email,
+      password: config.defaultStudent.password,
+      role: 'student',
+    });
+    console.log('创建学生用户:', student.email);
+  } else {
+    console.log('学生用户已存在，跳过:', student.email);
+  }
+
+  const createdQuestions: InstanceType<typeof Question>[] = [];
   let questionIndex = 0;
-  
+
   for (const subject of subjects) {
     const points = knowledgePoints[subject as keyof typeof knowledgePoints];
-    
+
     for (let i = 0; i < 5; i++) {
       const template = sampleQuestions[questionIndex % sampleQuestions.length];
+      const globalIndex = questionIndex;
       questionIndex++;
-      
-      const difficulty = ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)] as 'easy' | 'medium' | 'hard';
-      
-      const question = await Question.create({
-        type: template.type,
-        subject,
-        knowledgePoints: [points[Math.floor(Math.random() * points.length)]],
-        difficulty,
-        score: template.score,
-        content: `【${subject}】${template.content}`,
-        options: template.options,
-        answer: template.answer,
-        explanation: `这是${template.type === 'single' ? '单选' : template.type === 'multiple' ? '多选' : template.type === 'truefalse' ? '判断' : template.type === 'fill' ? '填空' : '简答'}题的解析。`,
-        createdBy: teacher._id,
-      });
-      
-      questions.push(question);
+
+      const difficulty = difficulties[globalIndex % difficulties.length];
+      const knowledgePoint = points[globalIndex % points.length];
+      const fullContent = `【${subject}】${template.content}`;
+
+      let question = await Question.findOne({ content: fullContent });
+      if (!question) {
+        question = await Question.create({
+          type: template.type,
+          subject,
+          knowledgePoints: [knowledgePoint],
+          difficulty,
+          score: template.score,
+          content: fullContent,
+          options: template.options,
+          answer: template.answer,
+          explanation: `这是${typeLabels[template.type]}题的解析。`,
+          createdBy: teacher!._id,
+        });
+        console.log('创建题目:', fullContent);
+      } else {
+        console.log('题目已存在，跳过:', fullContent);
+      }
+
+      createdQuestions.push(question);
     }
   }
-  
-  console.log('创建题目数量:', questions.length);
-  
-  const now = new Date();
-  const exam = await Exam.create({
-    title: '前端技术综合测试',
-    description: '本测试包含HTML、CSS、JavaScript等前端核心知识点，时间为60分钟。',
-    subject: '数据结构',
-    totalScore: questions.slice(0, 10).reduce((sum, q) => sum + q.score, 0),
-    duration: 60,
-    startTime: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-    endTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
-    status: 'published',
-    shuffleQuestions: true,
-    shuffleOptions: true,
-    questions: questions.slice(0, 10).map((q, index) => ({
-      questionId: q._id,
-      order: index + 1,
-      score: q.score,
-    })),
-    createdBy: teacher._id,
-  });
-  
-  console.log('创建考试:', exam.title);
-  
-  console.log('数据库初始化完成！');
-  console.log('教师账号:', teacher.email, '密码:', config.defaultTeacher.password);
-  console.log('学生账号:', student.email, '密码:', config.defaultStudent.password);
-  
+
+  const examQuestions = createdQuestions.slice(0, 10);
+  const totalScore = examQuestions.reduce((sum, q) => sum + q.score, 0);
+
+  const examTitle = '前端技术综合测试';
+  let exam = await Exam.findOne({ title: examTitle });
+  if (!exam) {
+    const now = new Date();
+    exam = await Exam.create({
+      title: examTitle,
+      description: '本测试包含HTML、CSS、JavaScript等前端核心知识点，时间为60分钟。',
+      subject: '数据结构',
+      totalScore,
+      duration: 60,
+      startTime: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+      endTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+      status: 'published',
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      questions: examQuestions.map((q, index) => ({
+        questionId: q._id,
+        order: index + 1,
+        score: q.score,
+      })),
+      createdBy: teacher!._id,
+    });
+    console.log('创建考试:', exam.title);
+  } else {
+    console.log('考试已存在，跳过:', exam.title);
+  }
+
+  const [userCount, questionCount, examCount, recordCount, wrongCount] = await Promise.all([
+    User.countDocuments(),
+    Question.countDocuments(),
+    Exam.countDocuments(),
+    ExamRecord.countDocuments(),
+    WrongQuestion.countDocuments(),
+  ]);
+
+  console.log('--- 幂等初始化完成 ---');
+  console.log(`用户: ${userCount}（教师 ${teacher!.email} / 学生 ${student!.email}）`);
+  console.log(`题目: ${questionCount}`);
+  console.log(`考试: ${examCount}`);
+  console.log(`考试记录: ${recordCount}（未改动）`);
+  console.log(`错题本: ${wrongCount}（未改动）`);
+
+  await disconnectDatabase();
   process.exit(0);
 };
 
-seed().catch((error) => {
+seed().catch(async (error) => {
   console.error('初始化失败:', error);
+  try {
+    await disconnectDatabase();
+  } catch {
+    // ignore
+  }
   process.exit(1);
 });

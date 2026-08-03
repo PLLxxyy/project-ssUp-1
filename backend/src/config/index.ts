@@ -4,16 +4,16 @@ import path from 'path';
 dotenv.config();
 
 export const config = {
-  port: parseInt(process.env.PORT || '3003', 10),
+  port: parseInt(process.env.PORT || '21002', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/exam_system',
-  redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
+  mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:21003/exam_system',
+  redisUrl: process.env.REDIS_URL || 'redis://localhost:21004',
   
   jwtSecret: process.env.JWT_SECRET || 'default-secret-key-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:21001',
   
   uploadDir: process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'),
   

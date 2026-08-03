@@ -1,0 +1,13 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/exams/page": "app/exams/page.js",
+  "/exams/[id]/results/page": "app/exams/[id]/results/page.js",
+  "/exams/[id]/take/page": "app/exams/[id]/take/page.js",
+  "/exams/new/page": "app/exams/new/page.js",
+  "/page": "app/page.js",
+  "/questions/new/page": "app/questions/new/page.js",
+  "/login/page": "app/login/page.js",
+  "/questions/page": "app/questions/page.js",
+  "/wrong-questions/page": "app/wrong-questions/page.js",
+  "/exams/[id]/page": "app/exams/[id]/page.js"
+}

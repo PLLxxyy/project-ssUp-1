@@ -21,8 +21,9 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/uploads ./uploads
 
-EXPOSE 3003
+RUN mkdir -p /app/uploads
+
+EXPOSE 21002
 
 CMD ["node", "dist/index.js"]
