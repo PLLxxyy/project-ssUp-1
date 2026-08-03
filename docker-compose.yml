@@ -1,12 +1,11 @@
-version: '3.8'
+name: ${COMPOSE_PROJECT_NAME:-exam-system}
 
 services:
   mongodb:
-    container_name: exam-system-mongodb
     image: mongo:7
     restart: unless-stopped
     ports:
-      - "28017:27017"
+      - "${MONGODB_PORT:-21003}:27017"
     volumes:
       - mongodb_data:/data/db
     environment:
@@ -23,11 +22,10 @@ services:
       - exam-network
 
   redis:
-    container_name: exam-system-redis
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6403:6379"
+      - "${REDIS_PORT:-21004}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -39,22 +37,22 @@ services:
       - exam-network
 
   backend:
-    container_name: exam-system-backend
+    image: exam-system-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "3003:3003"
+      - "${BACKEND_PORT:-21002}:21002"
     environment:
       NODE_ENV: production
-      PORT: 3003
+      PORT: 21002
       MONGODB_URI: mongodb://admin:admin123@mongodb:27017/exam_system?authSource=admin
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: exam-system-secret-key-change-in-production
+      JWT_SECRET: ${JWT_SECRET:-exam-system-secret-key-change-in-production}
       JWT_EXPIRES_IN: 7d
       UPLOAD_DIR: /app/uploads
-      CORS_ORIGIN: http://localhost:8003
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:21001}
     volumes:
       - backend_uploads:/app/uploads
     depends_on:
@@ -66,13 +64,15 @@ services:
       - exam-network
 
   frontend:
-    container_name: exam-system-frontend
+    image: exam-system-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "8003:80"
+      - "${FRONTEND_PORT:-21001}:80"
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:21002
     depends_on:
       - backend
     networks:
@@ -80,13 +80,9 @@ services:
 
 volumes:
   mongodb_data:
-    name: exam-system-mongodb-data
   redis_data:
-    name: exam-system-redis-data
   backend_uploads:
-    name: exam-system-backend-uploads
 
 networks:
   exam-network:
-    name: exam-system-network
     driver: bridge

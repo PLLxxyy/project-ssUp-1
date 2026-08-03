@@ -1,0 +1,14 @@
+{
+  "name": "exam-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "在线考试系统 - 统一工程化脚本",
+  "scripts": {
+    "typecheck": "npm --prefix backend run typecheck",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:smoke": "npm --prefix backend run smoke",
+    "test:dual": "bash scripts/regression-dual-instance.sh",
+    "test": "npm run typecheck && npm run build:frontend && npm run test:smoke",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install"
+  }
+}

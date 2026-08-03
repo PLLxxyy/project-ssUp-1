@@ -1,0 +1,32 @@
+name: Dual-Instance Regression
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  dual-instance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 构建镜像并执行双副本回归
+        run: bash scripts/regression-dual-instance.sh
+
+      - name: 失败时收集容器日志
+        if: failure()
+        run: |
+          echo "=== 副本A 后端日志 ==="
+          docker compose -p exam-reg-a logs backend --tail=100 || true
+          echo "=== 副本B 后端日志 ==="
+          docker compose -p exam-reg-b logs backend --tail=100 || true
+          echo "=== 副本A 前端日志 ==="
+          docker compose -p exam-reg-a logs frontend --tail=50 || true
+          echo "=== 副本B 前端日志 ==="
+          docker compose -p exam-reg-b logs frontend --tail=50 || true
