@@ -1,0 +1,13 @@
+{
+  "name": "exam-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "在线考试系统（前端 + 后端 + 统一测试入口）",
+  "scripts": {
+    "test": "npm run test:typecheck && npm run test:smoke && npm run test:frontend",
+    "test:typecheck": "npm --prefix backend run typecheck",
+    "test:smoke": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend run build",
+    "test:e2e": "bash scripts/e2e-multi-instance.sh"
+  }
+}

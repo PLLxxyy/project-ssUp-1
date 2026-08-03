@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import routes from './routes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { healthCheck, livenessCheck, readinessCheck } from './controllers/healthController';
 
 const app = express();
 
@@ -26,13 +27,9 @@ const limiter = rateLimit({
 
 app.use('/api', limiter);
 
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-    environment: config.nodeEnv,
-  });
-});
+app.get('/api/health', healthCheck);
+app.get('/api/health/live', livenessCheck);
+app.get('/api/health/ready', readinessCheck);
 
 app.use('/api', routes);
 

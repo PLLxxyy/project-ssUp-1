@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    name: 统一测试（类型检查 + 冒烟 + 前端构建）
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval db.adminCommand('ping')"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安装后端依赖
+        run: npm ci
+        working-directory: backend
+
+      - name: 安装前端依赖
+        run: npm ci
+        working-directory: frontend
+
+      - name: 运行统一测试（后端类型检查 + 健康检查/幂等冒烟 + 前端构建）
+        run: npm test
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/exam_system_test
+          TEST_REDIS_URL: redis://127.0.0.1:6379
+
+  e2e-multi-instance:
+    name: 双副本部署回归（镜像构建 + 双副本就绪 + 数据隔离）
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 运行双副本部署回归脚本
+        run: bash scripts/e2e-multi-instance.sh
