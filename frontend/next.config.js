@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   trailingSlash: true,
   images: {
     unoptimized: true,
@@ -8,7 +9,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:3003/:path*',
+        destination: `${process.env.BACKEND_URL || 'http://localhost:22002'}/api/:path*`,
       },
     ];
   },
