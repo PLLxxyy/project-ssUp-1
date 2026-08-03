@@ -7,7 +7,11 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test:health": "tsx tests/health.smoke.test.ts",
+    "test:idempotency": "tsx tests/idempotency.smoke.test.ts",
+    "test": "npm run typecheck && npm run test:health && npm run test:idempotency"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -30,6 +34,7 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/multer": "^1.4.11",
     "@types/node": "^20.12.11",
+    "mongodb-memory-server": "^9.4.0",
     "tsx": "^4.9.3",
     "typescript": "^5.4.5"
   }

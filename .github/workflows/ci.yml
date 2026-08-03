@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    name: 构建与冒烟测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装后端依赖
+        run: npm --prefix backend ci
+
+      - name: 安装前端依赖
+        run: npm --prefix frontend ci
+
+      - name: 前端构建
+        run: npm run test:frontend:build
+
+      - name: 后端类型检查
+        run: npm run test:backend:typecheck
+
+      - name: 后端冒烟测试（健康检查 + 幂等）
+        run: npm run test:backend:smoke
+
+  deploy-regression:
+    name: 双副本部署回归
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 双副本部署回归（构建镜像 + 同机双副本 + 就绪检查 + 数据独立）
+        run: npm run test:deploy
+

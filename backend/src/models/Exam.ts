@@ -79,4 +79,6 @@ examSchema.index({ createdBy: 1 });
 examSchema.index({ subject: 1, status: 1 });
 examSchema.index({ startTime: 1, endTime: 1 });
 
-export const Exam = mongoose.model<IExamDocument>('Exam', examSchema);
+export const Exam =
+  (mongoose.models.Exam as mongoose.Model<IExamDocument>) ||
+  mongoose.model<IExamDocument>('Exam', examSchema);

@@ -1,12 +1,16 @@
 version: '3.8'
 
+# 部署栈支持在同一主机并行运行多个独立副本。
+# 通过 STACK_NAME 区分容器名/卷名/网络名，通过 *_PORT 变量区分对外端口。
+# 默认值沿用既有单副本配置（stack 名 exam-system，端口 23001-23004），
+# 因此 `docker compose up -d` 的行为与既有端口保持不变。
 services:
   mongodb:
-    container_name: exam-system-mongodb
+    container_name: ${STACK_NAME:-exam-system}-mongodb
     image: mongo:7
     restart: unless-stopped
     ports:
-      - "28017:27017"
+      - "${MONGODB_PORT:-23003}:27017"
     volumes:
       - mongodb_data:/data/db
     environment:
@@ -23,11 +27,11 @@ services:
       - exam-network
 
   redis:
-    container_name: exam-system-redis
+    container_name: ${STACK_NAME:-exam-system}-redis
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6403:6379"
+      - "${REDIS_PORT:-23004}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -39,13 +43,13 @@ services:
       - exam-network
 
   backend:
-    container_name: exam-system-backend
+    container_name: ${STACK_NAME:-exam-system}-backend
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "3003:3003"
+      - "${BACKEND_PORT:-23002}:3003"
     environment:
       NODE_ENV: production
       PORT: 3003
@@ -54,7 +58,7 @@ services:
       JWT_SECRET: exam-system-secret-key-change-in-production
       JWT_EXPIRES_IN: 7d
       UPLOAD_DIR: /app/uploads
-      CORS_ORIGIN: http://localhost:8003
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-23001}
     volumes:
       - backend_uploads:/app/uploads
     depends_on:
@@ -66,13 +70,13 @@ services:
       - exam-network
 
   frontend:
-    container_name: exam-system-frontend
+    container_name: ${STACK_NAME:-exam-system}-frontend
     build:
       context: ./frontend
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "8003:80"
+      - "${FRONTEND_PORT:-23001}:80"
     depends_on:
       - backend
     networks:
@@ -80,13 +84,13 @@ services:
 
 volumes:
   mongodb_data:
-    name: exam-system-mongodb-data
+    name: ${STACK_NAME:-exam-system}-mongodb-data
   redis_data:
-    name: exam-system-redis-data
+    name: ${STACK_NAME:-exam-system}-redis-data
   backend_uploads:
-    name: exam-system-backend-uploads
+    name: ${STACK_NAME:-exam-system}-backend-uploads
 
 networks:
   exam-network:
-    name: exam-system-network
+    name: ${STACK_NAME:-exam-system}-network
     driver: bridge

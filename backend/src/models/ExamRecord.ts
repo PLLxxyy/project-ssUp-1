@@ -67,4 +67,6 @@ examRecordSchema.index({ examId: 1, studentId: 1 }, { unique: true });
 examRecordSchema.index({ studentId: 1 });
 examRecordSchema.index({ status: 1 });
 
-export const ExamRecord = mongoose.model<IExamRecordDocument>('ExamRecord', examRecordSchema);
+export const ExamRecord =
+  (mongoose.models.ExamRecord as mongoose.Model<IExamRecordDocument>) ||
+  mongoose.model<IExamRecordDocument>('ExamRecord', examRecordSchema);

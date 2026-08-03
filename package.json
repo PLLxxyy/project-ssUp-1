@@ -1,0 +1,15 @@
+{
+  "name": "exam-system",
+  "version": "1.0.0",
+  "description": "在线考试系统 - 工程化根工作区（统一测试与 CI 命令）",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "test:frontend:build": "npm --prefix frontend run build",
+    "test:backend:typecheck": "npm --prefix backend run typecheck",
+    "test:backend:smoke": "npm --prefix backend run test:health && npm --prefix backend run test:idempotency",
+    "test": "npm run test:frontend:build && npm run test:backend:typecheck && npm run test:backend:smoke",
+    "test:deploy": "./deploy/regression.sh"
+  },
+  "license": "MIT"
+}
